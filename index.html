@@ -21,7 +21,9 @@
 #extra{display:grid;justify-items:center;gap:9px}
 #extra textarea{background:#fffaf1;color:inherit;border:1px solid var(--line);border-radius:10px;padding:12px;font:16px/1.4 system-ui;width:100%;resize:vertical}
 #extra output{font:italic 20px/1.35 Georgia;white-space:pre-line}
-#extra canvas{width:100%;max-height:28dvh;object-fit:contain}
+#extra .keepsake{display:block;width:100%;height:auto;max-height:28dvh;object-fit:contain}
+#extra a[aria-disabled=true]{opacity:.65}
+#extra .download-tip{font-size:12px;color:var(--muted);margin:0;text-wrap:balance}
 #extra .orb{height:82px;width:82px;background:#e3bba4;border-radius:50%;animation:breathe 10s ease-in-out infinite}
 @keyframes breathe{0%,100%{transform:scale(.45)}40%{transform:scale(1)}}
 dialog:has(#extra:not(:empty)) .mini{width:74px;margin:0 auto}
@@ -59,7 +61,7 @@ dialog .copy {text-wrap:pretty}
 .paper-actions {display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
 .paper-actions .pill {border:0;font-size:14px;text-decoration:underline;text-underline-offset:4px;padding:10px 6px}
 #extra:has(.paper-actions) input {width:100%;font-size:16px}
-#extra:has(.paper-actions) canvas {max-height:unset;height:auto}
+#extra:has(.paper-actions) .keepsake {max-height:unset;height:auto}
 .scene {position:relative;isolation:isolate;width:min(100%,44dvh);aspect-ratio:1;overflow:hidden;border-radius:10px}
 .scene img {display:block;width:100%;height:100%}
 .scene button {position:absolute;padding:0;background:transparent;border:0;touch-action:manipulation}
@@ -181,6 +183,59 @@ dialog .copy {text-wrap:pretty}
   }
   // Keep tickets available between reveals even if storage is blocked.
   let sessionTickets = [];
+  let releasePreview;
+  // A real image supports long-press saving in mobile browsers and in-app views.
+  // Only the newest render may publish a link after rapid edits or shuffles.
+  function pngPreview(canvas, link) {
+    const preview = document.createElement('img');
+    preview.className = 'keepsake';
+    preview.width = canvas.width;
+    preview.height = canvas.height;
+    canvas.replaceWith(preview);
+    const tip = document.createElement('p');
+    tip.className = 'download-tip';
+    tip.hidden = true;
+    $('extra').append(tip);
+    let revision = 0, url, disposed = false;
+    function release() {
+      if (url) URL.revokeObjectURL(url);
+      url = null;
+    }
+    releasePreview = () => {
+      disposed = true;
+      revision++;
+      release();
+      link.removeAttribute('href');
+      preview.removeAttribute('src');
+    };
+    link.addEventListener('click', () => {
+      tip.textContent = 'If the download doesn’t start, press and hold or right-click the image to save it.';
+      tip.hidden = false;
+    });
+    return label => {
+      if (disposed) return;
+      const current = ++revision;
+      link.removeAttribute('href');
+      link.setAttribute('aria-disabled', 'true');
+      tip.hidden = true;
+      canvas.toBlob(blob => {
+        if (current !== revision) return;
+        release();
+        if (!blob) {
+          preview.removeAttribute('src');
+          preview.alt = '';
+          tip.textContent = 'Couldn’t make the image. Try reopening this stamp in your browser.';
+          tip.hidden = false;
+          return;
+        }
+        url = URL.createObjectURL(blob);
+        preview.alt = label;
+        preview.src = url;
+        link.href = url;
+        link.removeAttribute('aria-disabled');
+      }, 'image/png');
+    };
+  }
   function activity(id) {
     const box = $('extra');
     box.replaceChildren();
@@ -211,6 +266,7 @@ dialog .copy {text-wrap:pretty}
       const download=add('a',portrait?'Download wallpaper':downloadLabel);
       download.className='primary';
       download.download='little-discovery-'+id+'.png';
+      const publish = pngPreview(canvas,download);
       function draw(){
         const h=canvas.height;
         ctx.fillStyle=portrait?'#513651':'#f5ebd9';
@@ -232,9 +288,7 @@ dialog .copy {text-wrap:pretty}
           line+=c;
         }
         ctx.fillText(line,portrait?540:64,y);
-        canvas.setAttribute('role','img');
-        canvas.setAttribute('aria-label',message().trim() || 'Blank postcard');
-        download.href=canvas.toDataURL();
+        publish(message().trim() || 'Blank postcard');
       }
       draw();
       if(!art.complete)art.addEventListener('load',draw,{once:true});
@@ -291,7 +345,6 @@ dialog .copy {text-wrap:pretty}
       const sheet = add('canvas');
       sheet.width = 1380;
       sheet.height = trip ? 830 : 900;
-      sheet.setAttribute('role','img');
       const ctx = sheet.getContext('2d');
       if (!ctx) {
         input.remove();
@@ -310,6 +363,7 @@ dialog .copy {text-wrap:pretty}
       save.className = 'primary';
       save.download = trip ? 'Boarding-pass.png' : 'Evening-off.png';
       controls.append(shuffle,save);
+      const publish = pngPreview(sheet,save);
       function print(value,x,y,size,style='Georgia',max=1220) {
         ctx.font = size+'px '+style;
         ctx.fillText(value,x,y,max);
@@ -345,7 +399,7 @@ dialog .copy {text-wrap:pretty}
           if (art.naturalWidth) ctx.drawImage(art,1024,204,300,284);
           print('RETURN',1050,606,35,'monospace');
           print('Open',1046,692,73);
-          sheet.setAttribute('aria-label',[name,place,room,plan,'Open return'].join('. '));
+          publish([name || 'One traveller',place,room,plan,'Open return'].join(' '));
         } else {
           ctx.textAlign = 'center';
           ctx.strokeRect(36,36,1308,828);
@@ -355,9 +409,8 @@ dialog .copy {text-wrap:pretty}
           print(reasons[index],690,551,52,'Georgia',1140);
           if (art.naturalWidth) ctx.drawImage(art,1090,632,190,180);
           print('sleepfolio.',690,764,49);
-          sheet.setAttribute('aria-label','Time off. '+name+'. '+reasons[index]);
+          publish('Time off. '+(name || 'For whoever needs it')+'. '+reasons[index]);
         }
-        save.href = sheet.toDataURL('image/png');
       }
       drawPaper();
       input.addEventListener('input',drawPaper);
@@ -506,6 +559,8 @@ dialog .copy {text-wrap:pretty}
   }
 
   function reveal(s) {
+    releasePreview?.();
+    releasePreview = null;
     const id = Number(s.dataset.id); active = s;
     if (!state.opened.includes(id)) state.opened.push(id);
     persist();
@@ -738,7 +793,16 @@ dialog .copy {text-wrap:pretty}
     update();
     $('note').textContent = storageOK ? '' : 'This browser can’t save your collection.';
   });
-  dialog.addEventListener('close', () => {if (active && !busy && !dialog.open) {active.open = false; if(active.hidden) document.querySelector('[data-tab='+tab+']').focus(); if (!busy && !active.hidden) active.querySelector('summary').focus({preventScroll:true});}});
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    releasePreview?.();
+    releasePreview = null;
+    if (active && !busy) {
+      active.open = false;
+      if (active.hidden) document.querySelector('[data-tab='+tab+']').focus();
+      else active.querySelector('summary').focus({preventScroll:true});
+    }
+  });
   tabs.forEach(t=>t.addEventListener('click',()=>{if(busy)return;tab=t.dataset.tab;update();}));
   document.documentElement.classList.add('js');
   update();
