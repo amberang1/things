@@ -1,0 +1,37 @@
+dialog:has(#mini[hidden]) #title{margin:10px 22px 0;font-size:27px;text-wrap:balance}
+.print-card{width:100%;padding:20px 18px;background:#fffaf0;color:#453937;border:1px solid #d5c6ad;box-shadow:0 4px 12px #493c2a0a}
+.print-card small{display:block;font:11px/1.6 monospace;letter-spacing:.12em;text-transform:uppercase}
+.print-card h3{font:normal 28px/1.08 Georgia;margin:8px 0;text-wrap:balance}
+.print-card p{font:17px/1.45 Georgia;margin:12px auto 2px;text-wrap:pretty}
+.print-card em{font:italic 14px Georgia;color:#784d3c}
+.print-card .vignette{display:block;width:95px;height:auto;margin:0 auto 14px;transform:rotate(-6deg);filter:drop-shadow(1px 2px 1px #36261733)}
+.letter{border:6px solid;border-image:repeating-linear-gradient(135deg,#9b5347 0 14px,#f7eddf 14px 28px,#476577 28px 42px,#f7eddf 42px 56px) 6}
+.exhibit{outline:1px solid #ceba98;outline-offset:-6px;background:#f6edd8}
+.exhibit .vignette{margin:16px auto 11px;width:80px;transform:rotate(4deg)}
+.receipt{width:min(100%,300px);background:#fffef9;border:0;box-shadow:1px 5px 14px #41302518;transform:rotate(-1deg);margin:6px 0}
+.receipt .menu{white-space:pre-line;border-block:1px dashed #958572;padding:11px 0;font:15px/1.65 monospace}
+.receipt p{margin:14px auto 18px;font-style:italic}
+.turn,.send button,#reveal #share,.display-case button{background:none;border:none;font-size:14px;min-height:44px;text-decoration:underline;text-underline-offset:4px;margin:0;padding:6px 8px}
+.turn{font-size:16px}
+.send{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.send:has(button:not([hidden])){border-top:1px solid var(--line);padding-top:5px}
+.album{width:100%;padding-top:6px;font:14px system-ui}
+.album summary{cursor:pointer;padding:10px}
+#extra .keepsake.poster{max-height:48dvh}
+.room-list,.guest{width:100%;min-width:0;font:16px system-ui;padding:10px;color:inherit;border:1px solid var(--line);border-radius:8px;background:#fffaf1}
+.vista{width:100%;position:relative;aspect-ratio:84/65;overflow:hidden;border-radius:10px;background:#40727b;transition:filter .7s}
+.vista canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
+.vista.night{filter:brightness(.56) hue-rotate(25deg) saturate(1.35)}
+.scene-controls{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+.scene-controls button{font-size:14px;padding:9px 11px;min-height:44px}
+.soundboard{display:grid;width:100%;grid-template-columns:1fr 1fr;gap:9px;padding:14px;background:#d8c5ad;border-radius:13px}
+.soundboard .pill{padding:16px 3px;border-radius:8px;font:15px/1.4 monospace;color:#433039;background:#fff4da;border:0;box-shadow:0 4px #a58e79}
+.soundboard .pill:active{transform:translateY(3px);box-shadow:none}
+#extra .sound-note{font-size:15px}
+.pixels{display:grid;grid-template-columns:repeat(12,1fr);margin:10px auto 0}
+.pixels button{aspect-ratio:1;padding:0;min-height:0;border:1px solid #ebe5dd}
+.pixels button:before{content:none}
+.pixels button[aria-pressed=true]{background:#3a416a}
+.tram{font-size:32px;width:100%;text-align:left;border-bottom:3px double #aa896a}
+.tram.arrived{text-indent:70%;transition:text-indent .75s ease-out}
+@media(max-width:400px){dialog{padding-inline:17px}.print-card h3{font-size:25px}.send button,#reveal #share{font-size:13px}}
