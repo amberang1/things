@@ -121,6 +121,15 @@ dialog .copy {text-wrap:pretty}
 #bonus{display:block;margin:18px auto 0}
 #share{display:block;margin:10px auto 0;background:none;border:none;font-size:14px;min-height:44px;text-decoration:underline;text-underline-offset:4px}
 #shareStatus{display:block;font-size:13px}
+.photo-tones{display:flex;gap:4px;background:#eee4dc;padding:4px;border-radius:24px}
+.photo-tones button{font-size:14px;min-height:44px;padding:8px 15px;border:0}
+.photo-tones button[aria-pressed=true]{color:var(--paper);background:var(--ink)}
+dialog:has(.photo-tones:not([hidden])) .mini{display:none}
+dialog:has(.photo-tones:not([hidden])) #title{font-size:26px;margin:10px 22px 0}
+dialog:has(.photo-tones:not([hidden])) .copy{font-size:14px;margin:8px 0 12px}
+#extra:has(.photo-tones) output:empty{display:none}
+#extra:has(.photo-tones) output{font-size:14px}
+#extra:has(.photo-tones:not([hidden])) .keepsake{max-height:46dvh}
 #extra input[type=file]{width:100%;font:14px system-ui}
 #extra input::file-selector-button{padding:12px;color:inherit;background:#efe0d6;border:0;border-radius:20px}
 .retro{width:100%;padding:14px;background:#377e81;border:5px ridge #eee;text-align:left}
@@ -800,24 +809,58 @@ dialog:has(#favourite[hidden]) h2{padding:0 25px}
       const preview=box.querySelector('.keepsake');
       preview.hidden=link.hidden=true;
       let vintage=true;
-      const tone=button('Use original colours',()=>{
-        vintage=!vintage;
-        tone.textContent=vintage?'Use original colours':'Use vintage colours';
-        render();
-      });
+      const tone=add('div');
+      tone.className='photo-tones';
+      tone.setAttribute('role','group');
+      tone.setAttribute('aria-label','Photo colours');
+      const film=button('Vintage',()=>selectTone(true));
+      const original=button('Original',()=>selectTone(false));
+      tone.append(film,original);
       tone.hidden=true;
+      preview.before(tone);
       const photos=[];
+      function selectTone(value){
+        if(vintage===value)return;
+        vintage=value;
+        render();
+      }
+      // Apply a warm film curve to a copy of each crop. This also works on
+      // canvases without filter support, and keeps Original lossless after cropping.
+      function develop(tile,frame){
+        const source=tile.getContext('2d');
+        const print=source.getImageData(0,0,tile.width,tile.height);
+        const pixels=print.data;
+        let seed=frame+1;
+        for(let i=0;i<pixels.length;i+=4){
+          const r=pixels[i],g=pixels[i+1],b=pixels[i+2];
+          const luma=.299*r+.587*g+.114*b;
+          // Lift the blacks, soften saturation and warm the highlights.
+          // Fixed grain keeps the strip identical when toggling between modes.
+          seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+          const grain=(seed/4294967296-.5)*9;
+          const light=luma/255;
+          const mid=4*light*(1-light);
+          pixels[i]=24+.90*luma+.74*(r-luma)+13*mid+grain;
+          pixels[i+1]=20+.87*luma+.72*(g-luma)+4*mid+grain;
+          pixels[i+2]=25+.75*luma+.65*(b-luma)-4*mid+grain;
+        }
+        // Composite transparent photos over the same cream paper as the original.
+        const developed=document.createElement('canvas');
+        developed.width=tile.width;developed.height=tile.height;
+        developed.getContext('2d').putImageData(print,0,0);
+        return developed;
+      }
       function render(){
+        film.setAttribute('aria-pressed',String(vintage));
+        original.setAttribute('aria-pressed',String(!vintage));
         ctx.fillStyle='#fff9e9';ctx.fillRect(0,0,720,1650);
         for(let n=0;n<3;n++){
           const photo=photos[n%photos.length];
-          ctx.filter=vintage?'grayscale(1) sepia(0.28) contrast(1.1)':'none';
-          ctx.drawImage(photo,32,32+500*n);
+          ctx.drawImage(vintage?photo.print:photo.tile,32,32+500*n);
         }
-        ctx.filter='none';
         ctx.textAlign='center';ctx.fillStyle='#513651';ctx.font='italic 40px Georgia';
         ctx.fillText('sleepfolio.   /   a little time together',360,1590,650);
-        publish('Three snapshots from the Sleepfolio photo booth');
+        publish('Three snapshots in '+(vintage?'vintage':'original')+' colours from the Sleepfolio photo booth');
       }
       input.onchange=async()=>{
         const files=Array.from(input.files).slice(0,3);
@@ -838,7 +881,7 @@ dialog:has(#favourite[hidden]) h2{padding:0 25px}
               const scale=Math.max(656/img.width,476/img.height);
               const w=img.width*scale,h=img.height*scale;
               tile.getContext('2d').drawImage(img,(656-w)/2,(476-h)/2,w,h);
-              photos.push(tile);
+              photos.push({tile,print:develop(tile,photos.length)});
             } finally {URL.revokeObjectURL(src);}
           }
           render();
